@@ -1,0 +1,10 @@
+.venv/
+data/
+results/
+results_smoke_test/
+results_prompt_ablation/
+__pycache__/
+*.pt
+weights/
+ovd_demo/
+ovd_openvocab_project.zip
