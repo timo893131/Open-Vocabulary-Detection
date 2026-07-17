@@ -178,5 +178,17 @@ assert PREPROCESS_RECIPES["rain"] is enhance_denoise
 assert PREPROCESS_RECIPES["fog"] is enhance_dehaze
 print("  PREPROCESS_RECIPES 桶名對照與順序符合預期\n")
 
+print("=== draw_and_save 陣列輸入測試 ===")
+import os
+from visualize import draw_and_save
+
+fake_img = np.zeros((20, 20, 3), dtype=np.uint8)
+fake_dets = [("car", 0.9, [2, 2, 10, 10])]
+tmp_out_path = "test_offline_tmp_draw.jpg"
+draw_and_save(fake_img, fake_dets, tmp_out_path)
+assert os.path.exists(tmp_out_path), "draw_and_save 應該要能直接吃 numpy array 並存檔"
+os.remove(tmp_out_path)
+print("  draw_and_save 吃 numpy array 輸入符合預期\n")
+
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
 print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")

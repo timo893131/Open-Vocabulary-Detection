@@ -1,5 +1,6 @@
 """將偵測結果畫到圖片上並存檔，用於專案報告的質化範例。"""
 import cv2
+import numpy as np
 
 
 def filter_detections_by_conf(dets, min_conf):
@@ -8,8 +9,11 @@ def filter_detections_by_conf(dets, min_conf):
     return [d for d in dets if d[1] >= min_conf]
 
 
-def draw_and_save(image_path, detections, out_path):
-    img = cv2.imread(str(image_path))
+def draw_and_save(image, detections, out_path):
+    if isinstance(image, np.ndarray):
+        img = image.copy()
+    else:
+        img = cv2.imread(str(image))
     if img is None:
         return
     for cls_name, conf, (x1, y1, x2, y2) in detections:
