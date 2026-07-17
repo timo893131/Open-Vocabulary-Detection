@@ -8,3 +8,4 @@ __pycache__/
 weights/
 ovd_demo/
 ovd_openvocab_project.zip
+.worktrees/
