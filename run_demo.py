@@ -14,7 +14,7 @@ from pathlib import Path
 from data import load_labels, bucket_images, ground_truth_boxes, TARGET_CLASSES, summarize, sample_bucket
 from model import OpenVocabDetector
 from evaluate import mean_average_precision
-from visualize import draw_and_save
+from visualize import draw_and_save, filter_detections_by_conf
 
 
 def main():
@@ -24,7 +24,8 @@ def main():
     ap.add_argument("--n-per-bucket", type=int, default=30, help="每個天候桶取樣幾張（快速demo建議30~50）")
     ap.add_argument("--out", default="results", help="輸出資料夾（範例圖 + 報告）")
     ap.add_argument("--weights", default="yolov8s-worldv2.pt")
-    ap.add_argument("--conf", type=float, default=0.15)
+    ap.add_argument("--conf", type=float, default=0.001, help="評估用門檻（COCO/YOLO-val 慣例的極低值），不是展示用門檻")
+    ap.add_argument("--display-conf", type=float, default=0.15, help="範例圖只畫信心分數 >= 這個值的框，不影響 mAP 計算")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -59,7 +60,8 @@ def main():
                 gts_by_class[cls_name].append(box)
 
             if i < 3:  # 每桶存幾張範例圖，寫報告時直接用
-                draw_and_save(img_path, dets, out_dir / f"{bucket_name}_{rec['name']}")
+                dets_for_display = filter_detections_by_conf(dets, args.display_conf)
+                draw_and_save(img_path, dets_for_display, out_dir / f"{bucket_name}_{rec['name']}")
 
         m_ap, per_class = mean_average_precision(preds_by_class, gts_by_class, TARGET_CLASSES)
         report_rows.append((bucket_name, len(sample), m_ap))
