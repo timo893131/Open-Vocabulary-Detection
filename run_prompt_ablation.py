@@ -13,8 +13,6 @@ ground truth，只換偵測時給模型的文字提示，藉此驗證開放詞�
 import argparse
 from pathlib import Path
 
-import torch
-
 from data import load_labels, bucket_images, ground_truth_boxes, TARGET_CLASSES, sample_bucket
 from model import OpenVocabDetector
 from evaluate import mean_average_precision
@@ -66,13 +64,8 @@ def main():
 
     detector = OpenVocabDetector(weights=args.weights, conf=args.conf)
     # 這支腳本會在同一個 detector 上反覆呼叫 set_classes()（plain/weather 交替）。
-    # ultralytics YOLO-World 在第一次 predict() 時才會把主模型搬到 GPU，但
-    # set_classes() 內部快取的 CLIP 文字編碼器如果是在那之前建立的，會留在
-    # CPU 上，導致之後再次呼叫 set_classes() 時 CPU/GPU tensor 不一致而噴錯。
-    # 在第一次呼叫 set_classes()／predict() 之前就把整個模型搬到目標裝置，
-    # 兩者才會從一開始就同裝置，avoid this device-mismatch crash across
-    # repeated set_classes() calls.
-    detector.model.to("cuda" if torch.cuda.is_available() else "cpu")
+    # 裝置搬移（避免 CLIP 文字編碼器與主模型 CPU/GPU 不一致）已內建在
+    # OpenVocabDetector 建構子裡，這裡不用再額外處理。
 
     report_rows = []
     for bucket_name, template in WEATHER_PROMPT_TEMPLATES.items():

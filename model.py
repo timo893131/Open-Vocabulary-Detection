@@ -2,6 +2,7 @@
 包一層薄薄的介面在 Ultralytics YOLO-World 外面，這樣之後想換成
 Grounding DINO 或 OWL-ViT，只要改這個檔案，run_demo.py 完全不用動。
 """
+import torch
 from ultralytics import YOLOWorld
 
 
@@ -17,6 +18,12 @@ def translate_class_name(raw_name, prompt_map):
 class OpenVocabDetector:
     def __init__(self, weights="yolov8s-worldv2.pt", classes=None, conf=0.15):
         self.model = YOLOWorld(weights)
+        # ultralytics YOLO-World 在第一次 predict() 時才會把主模型搬到 GPU，但
+        # set_classes() 內部快取的 CLIP 文字編碼器如果是在那之前建立的，會留在
+        # CPU 上，導致之後（例如 set_classes() 重複呼叫）CPU/GPU tensor 不一致而噴錯。
+        # 在第一次呼叫 set_classes()（包含下面 classes 參數這次）之前就把整個模型
+        # 搬到目標裝置，之後不論呼叫幾次 set_classes() 都會是同裝置。
+        self.model.to("cuda" if torch.cuda.is_available() else "cpu")
         self.prompt_map = None
         if classes:
             self.model.set_classes(classes)  # 這就是「開放詞彙」的關鍵：用文字提示指定要偵測的類別
