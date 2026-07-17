@@ -74,6 +74,8 @@ def main():
 
         gts_by_class = {c: [] for c in TARGET_CLASSES}
         for rec in sample:
+            if not (img_dir / rec["name"]).exists():
+                continue  # 跟 _detect_over_sample 一致：圖片缺失就不計入 GT，避免兩支腳本 mAP 不可比
             for cls_name, box in ground_truth_boxes(rec):
                 gts_by_class[cls_name].append(box)
 

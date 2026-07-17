@@ -1,8 +1,11 @@
 """
-不需要 torch / ultralytics 的離線驗證腳本：
+不需要 GPU / 網路的離線驗證腳本：
 用假造的 BDD100K 格式資料，測試 data.py 的分桶邏輯與 evaluate.py 的 mAP 計算
 是否正確，確保這兩個模組本身沒有邏輯錯誤（模型推論的部分需要在有 GPU/網路的
-環境，例如 Colab，才能實際跑）。
+環境，例如 Colab，才能實際跑；這裡完全不做模型載入或推論，也不會下載權重）。
+注意：因為下面會從 model.py 匯入純函式 translate_class_name 來測試，而
+model.py 在模組層級 import torch / ultralytics，所以執行本腳本仍需要
+torch 與 ultralytics 這兩個套件已安裝（即使實際上完全不會用到模型）。
 """
 from data import bucket_images, ground_truth_boxes, TARGET_CLASSES, summarize, sample_bucket
 from evaluate import mean_average_precision
