@@ -9,10 +9,9 @@
                         --n-per-bucket 30
 """
 import argparse
-import random
 from pathlib import Path
 
-from data import load_labels, bucket_images, ground_truth_boxes, TARGET_CLASSES, summarize
+from data import load_labels, bucket_images, ground_truth_boxes, TARGET_CLASSES, summarize, sample_bucket
 from model import OpenVocabDetector
 from evaluate import mean_average_precision
 from visualize import draw_and_save
@@ -29,7 +28,6 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    random.seed(args.seed)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -45,7 +43,7 @@ def main():
 
     report_rows = []
     for bucket_name, recs in buckets.items():
-        sample = random.sample(recs, min(args.n_per_bucket, len(recs)))
+        sample = sample_bucket(recs, args.n_per_bucket, args.seed, bucket_name)
         preds_by_class = {c: [] for c in TARGET_CLASSES}
         gts_by_class = {c: [] for c in TARGET_CLASSES}
 
