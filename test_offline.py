@@ -128,5 +128,55 @@ assert format_ap(0.5) == "0.500"
 assert format_ap(None) == "–"
 print("  AP 數值格式化（含 None 情況）符合預期\n")
 
+print("=== preprocess.py 修復函式測試 ===")
+import numpy as np
+from preprocess import identity, enhance_low_light, enhance_denoise, enhance_dehaze
+
+# identity：原封不動回傳
+sample = np.full((10, 10, 3), 100, dtype=np.uint8)
+assert np.array_equal(identity(sample), sample)
+print("  identity 原樣回傳符合預期")
+
+# enhance_low_light：合成低對比灰階漸層（模擬低光照片），處理後對比應提升
+gradient = np.linspace(40, 60, 50).astype(np.uint8)
+dark_img = np.tile(gradient, (50, 1))
+dark_img = np.stack([dark_img] * 3, axis=-1)
+enhanced = enhance_low_light(dark_img)
+assert enhanced.shape == dark_img.shape
+assert enhanced.dtype == dark_img.dtype
+assert enhanced.std() > dark_img.std(), "CLAHE 應該要提升低對比影像的像素標準差"
+print(f"  enhance_low_light 對比提升符合預期（{dark_img.std():.2f} -> {enhanced.std():.2f}）")
+
+# enhance_denoise：固定底色疊加隨機雜訊，處理後局部變異應下降
+rng = np.random.default_rng(0)
+base = np.full((50, 50, 3), 128, dtype=np.uint8)
+noise = rng.integers(-30, 30, size=(50, 50, 3))
+noisy_img = np.clip(base.astype(np.int16) + noise, 0, 255).astype(np.uint8)
+denoised = enhance_denoise(noisy_img)
+assert denoised.shape == noisy_img.shape
+assert denoised.dtype == noisy_img.dtype
+assert denoised.std() < noisy_img.std(), "雙邊濾波應該要降低雜訊影像的區域變異程度"
+print(f"  enhance_denoise 雜訊抑制符合預期（{noisy_img.std():.2f} -> {denoised.std():.2f}）")
+
+# enhance_dehaze：合成偏亮、低對比灰階漸層（模擬霧化影像），處理後對比應提升
+gradient2 = np.linspace(150, 180, 50).astype(np.uint8)
+hazy_img = np.tile(gradient2, (50, 1))
+hazy_img = np.stack([hazy_img] * 3, axis=-1)
+dehazed = enhance_dehaze(hazy_img)
+assert dehazed.shape == hazy_img.shape
+assert dehazed.dtype == hazy_img.dtype
+assert dehazed.std() > hazy_img.std(), "去霧處理應該要提升低對比霧化影像的像素標準差"
+print(f"  enhance_dehaze 對比提升符合預期（{hazy_img.std():.2f} -> {dehazed.std():.2f}）\n")
+
+print("=== PREPROCESS_RECIPES 對照表測試 ===")
+from preprocess import PREPROCESS_RECIPES
+
+assert list(PREPROCESS_RECIPES.keys()) == ["night", "rain", "fog", "dusk"]
+assert PREPROCESS_RECIPES["night"] is enhance_low_light
+assert PREPROCESS_RECIPES["dusk"] is enhance_low_light
+assert PREPROCESS_RECIPES["rain"] is enhance_denoise
+assert PREPROCESS_RECIPES["fog"] is enhance_dehaze
+print("  PREPROCESS_RECIPES 桶名對照與順序符合預期\n")
+
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
 print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")
