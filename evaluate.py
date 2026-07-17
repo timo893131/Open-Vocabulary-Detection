@@ -83,3 +83,8 @@ def mean_average_precision(all_preds, all_gts, classes):
     valid = [v for v in aps.values() if v is not None]
     m_ap = sum(valid) / len(valid) if valid else 0.0
     return m_ap, aps
+
+
+def format_ap(value):
+    """AP 值格式化：沒有 GT 時 average_precision() 回傳 None，統一顯示成 "–"。"""
+    return f"{value:.3f}" if value is not None else "–"

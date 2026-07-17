@@ -3,9 +3,10 @@
 用假造的 BDD100K 格式資料，測試 data.py 的分桶邏輯與 evaluate.py 的 mAP 計算
 是否正確，確保這兩個模組本身沒有邏輯錯誤（模型推論的部分需要在有 GPU/網路的
 環境，例如 Colab，才能實際跑；這裡完全不做模型載入或推論，也不會下載權重）。
-注意：因為下面會從 model.py 匯入純函式 translate_class_name 來測試，而
-model.py 在模組層級 import torch / ultralytics，所以執行本腳本仍需要
-torch 與 ultralytics 這兩個套件已安裝（即使實際上完全不會用到模型）。
+注意：因為下面會從 model.py 匯入純函式 translate_class_name、從 visualize.py
+匯入 filter_detections_by_conf 來測試，而 model.py 在模組層級 import torch /
+ultralytics、visualize.py import cv2，所以執行本腳本仍需要這些套件已安裝
+（即使實際上完全不會用到模型或讀寫真的圖片）。
 """
 from data import bucket_images, ground_truth_boxes, TARGET_CLASSES, summarize, sample_bucket
 from evaluate import mean_average_precision
@@ -106,6 +107,26 @@ assert translate_class_name(
 ) == "car"
 assert translate_class_name("unmapped_label", {"car at night": "car"}) == "unmapped_label"
 print("  prompt_map 翻譯與無 prompt_map 情況皆符合預期\n")
+
+print("=== filter_detections_by_conf 測試 ===")
+from visualize import filter_detections_by_conf
+
+dets = [
+    ("car", 0.5, [0, 0, 10, 10]),
+    ("car", 0.14, [0, 0, 10, 10]),
+    ("car", 0.15, [0, 0, 10, 10]),
+]
+filtered = filter_detections_by_conf(dets, min_conf=0.15)
+assert len(filtered) == 2, "應保留 confidence >= 0.15 的框（邊界值本身要保留）"
+assert all(d[1] >= 0.15 for d in filtered)
+print("  信心分數門檻篩選（含邊界）符合預期\n")
+
+print("=== format_ap 測試 ===")
+from evaluate import format_ap
+
+assert format_ap(0.5) == "0.500"
+assert format_ap(None) == "–"
+print("  AP 數值格式化（含 None 情況）符合預期\n")
 
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
 print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")

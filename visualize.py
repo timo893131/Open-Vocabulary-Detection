@@ -2,6 +2,12 @@
 import cv2
 
 
+def filter_detections_by_conf(dets, min_conf):
+    """篩出信心分數 >= min_conf 的偵測框，只用於畫範例圖，不影響 mAP 計算
+    （mAP 計算應該用未篩選過的完整偵測列表，門檻交給 evaluate.py 的排序機制處理）。"""
+    return [d for d in dets if d[1] >= min_conf]
+
+
 def draw_and_save(image_path, detections, out_path):
     img = cv2.imread(str(image_path))
     if img is None:

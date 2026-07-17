@@ -16,7 +16,11 @@ def translate_class_name(raw_name, prompt_map):
 
 
 class OpenVocabDetector:
-    def __init__(self, weights="yolov8s-worldv2.pt", classes=None, conf=0.15):
+    def __init__(self, weights="yolov8s-worldv2.pt", classes=None, conf=0.001):
+        # conf 是「評估用」的極低門檻（COCO/YOLO-val 慣例），不是展示用門檻：
+        # 讓 predict() 幾乎不過濾，交給 evaluate.py 的信心分數排序機制決定 mAP，
+        # 避免 prompt 造成的信心分數位移在到達評估之前就悄悄濾掉真陽性。
+        # 範例圖要篩選到好看，請在呼叫端用 visualize.filter_detections_by_conf()。
         self.model = YOLOWorld(weights)
         # ultralytics YOLO-World 在第一次 predict() 時才會把主模型搬到 GPU，但
         # set_classes() 內部快取的 CLIP 文字編碼器如果是在那之前建立的，會留在
