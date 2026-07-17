@@ -94,5 +94,15 @@ assert [r["name"] for r in different_seed] != [r["name"] for r in sample_night_f
     "不同 seed 應該抽到不同批次"
 print("  不同 seed -> 抽樣結果不同，通過\n")
 
+print("=== translate_class_name 測試 ===")
+from model import translate_class_name
+
+assert translate_class_name("car", None) == "car"
+assert translate_class_name(
+    "car at night", {"car at night": "car", "person at night": "person"}
+) == "car"
+assert translate_class_name("unmapped_label", {"car at night": "car"}) == "unmapped_label"
+print("  prompt_map 翻譯與無 prompt_map 情況皆符合預期\n")
+
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
 print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")
