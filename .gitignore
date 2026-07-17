@@ -3,6 +3,7 @@ data/
 results/
 results_smoke_test/
 results_prompt_ablation/
+results_preprocess_ablation/
 __pycache__/
 *.pt
 weights/
