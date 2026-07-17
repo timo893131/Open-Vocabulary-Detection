@@ -4,7 +4,7 @@
 是否正確，確保這兩個模組本身沒有邏輯錯誤（模型推論的部分需要在有 GPU/網路的
 環境，例如 Colab，才能實際跑）。
 """
-from data import bucket_images, ground_truth_boxes, TARGET_CLASSES, summarize
+from data import bucket_images, ground_truth_boxes, TARGET_CLASSES, summarize, sample_bucket
 from evaluate import mean_average_precision
 
 fake_records = [
@@ -67,6 +67,32 @@ pred_wrong = [(0.9, [200, 200, 240, 240])]
 m_ap_wrong, _ = mean_average_precision({"car": pred_wrong}, {"car": [gt_box]}, TARGET_CLASSES)
 print(f"  完全不重疊預測 -> mAP={m_ap_wrong:.3f} (預期 0.0)")
 assert m_ap_wrong == 0.0
+
+print("=== sample_bucket 決定性測試 ===")
+big_pool = [
+    {"name": f"img_{i}.jpg", "attributes": {"weather": "clear", "timeofday": "daytime"}, "labels": []}
+    for i in range(20)
+]
+
+# 情境一：先抽 "night"，再抽 "rain"（模擬 run_demo.py 依序處理多個桶）
+sample_night_first = sample_bucket(big_pool, n=5, seed=0, bucket_name="night")
+sample_rain_after_night = sample_bucket(big_pool, n=5, seed=0, bucket_name="rain")
+
+# 情境二：只抽 "rain"（模擬另一支腳本只處理部分桶，不曾先抽過 "night"）
+sample_rain_alone = sample_bucket(big_pool, n=5, seed=0, bucket_name="rain")
+
+assert [r["name"] for r in sample_rain_after_night] == [r["name"] for r in sample_rain_alone], \
+    "同一個 bucket_name 應該永遠抽到同一批圖，不受其他桶有沒有先被抽樣影響"
+print("  同 (seed, bucket_name)，不同呼叫順序 -> 抽樣結果一致，通過")
+
+sample_night_again = sample_bucket(big_pool, n=5, seed=0, bucket_name="night")
+assert [r["name"] for r in sample_night_first] == [r["name"] for r in sample_night_again]
+print("  同 (seed, bucket_name)，重複呼叫 -> 抽樣結果一致，通過")
+
+different_seed = sample_bucket(big_pool, n=5, seed=1, bucket_name="night")
+assert [r["name"] for r in different_seed] != [r["name"] for r in sample_night_first], \
+    "不同 seed 應該抽到不同批次"
+print("  不同 seed -> 抽樣結果不同，通過\n")
 
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
 print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")

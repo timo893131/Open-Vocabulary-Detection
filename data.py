@@ -18,6 +18,7 @@ BDD100K 惡劣天氣子集 loader。
 在夜間／雨天／濃霧／黃昏等未見場景評估」的域泛化評估設計。
 """
 import json
+import random
 from collections import defaultdict
 
 # 開放詞彙偵測器要找的類別，直接對齊 BDD100K 原生類別，方便 apples-to-apples 評估
@@ -60,6 +61,15 @@ def bucket_images(records):
                 buckets[name].append(r)
 
     return buckets
+
+
+def sample_bucket(records, n, seed, bucket_name):
+    """從某個桶抽出最多 n 筆，使用跟 (seed, bucket_name) 綁定的獨立 RNG。
+    這保證同一個桶名在同一個 seed 下，不管在哪支腳本、跟哪些其他桶一起被抽樣、
+    抽樣呼叫的先後順序為何，結果都完全一樣——避免用單一全域 random.seed() 依序
+    抽樣時，某個桶的抽樣結果被「它之前被抽過幾次」這種無關因素影響。"""
+    rng = random.Random(f"{seed}-{bucket_name}")
+    return rng.sample(records, min(n, len(records)))
 
 
 def ground_truth_boxes(record, classes=TARGET_CLASSES):
