@@ -242,5 +242,16 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "path: /fake/root" in content
 print("  write_data_yaml 內容符合預期")
 
+print("\n=== vlm_prompt.py build_vlm_prompts 測試 ===")
+from vlm_prompt import build_vlm_prompts
+
+classes, prompt_map = build_vlm_prompts("a dark rainy night scene", ["car", "person"])
+assert classes == ["car, a dark rainy night scene", "person, a dark rainy night scene"], classes
+assert prompt_map == {
+    "car, a dark rainy night scene": "car",
+    "person, a dark rainy night scene": "person",
+}, prompt_map
+print("  build_vlm_prompts 組合符合預期")
+
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
 print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")
