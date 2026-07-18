@@ -190,5 +190,57 @@ assert os.path.exists(tmp_out_path), "draw_and_save 應該要能直接吃 numpy 
 os.remove(tmp_out_path)
 print("  draw_and_save 吃 numpy array 輸入符合預期\n")
 
+print("\n=== yolo_format.py 轉換測試 ===")
+from yolo_format import to_yolo_label_lines, split_train_val, write_data_yaml
+
+# 基本轉換
+rec = {"labels": [{"category": "car", "box2d": {"x1": 100, "y1": 200, "x2": 300, "y2": 400}}]}
+lines = to_yolo_label_lines(rec, ["car", "truck"])
+assert lines == ["0 0.156250 0.416667 0.156250 0.277778"], lines
+print("  基本轉換符合預期")
+
+# 座標裁切（框超出圖片邊界）
+rec_clamp = {"labels": [{"category": "car", "box2d": {"x1": 1250, "y1": 100, "x2": 1350, "y2": 200}}]}
+lines_clamp = to_yolo_label_lines(rec_clamp, ["car", "truck"])
+assert lines_clamp == ["0 0.988281 0.208333 0.023438 0.138889"], lines_clamp
+print("  座標裁切（超出圖片邊界）符合預期")
+
+# 不在 target_classes 裡的類別會被排除
+rec_filter = {"labels": [
+    {"category": "car", "box2d": {"x1": 100, "y1": 200, "x2": 300, "y2": 400}},
+    {"category": "train", "box2d": {"x1": 10, "y1": 10, "x2": 20, "y2": 20}},
+]}
+lines_filter = to_yolo_label_lines(rec_filter, ["car", "truck"])
+assert lines_filter == ["0 0.156250 0.416667 0.156250 0.277778"], lines_filter
+print("  非目標類別排除符合預期")
+
+# split_train_val 決定性：不管輸入順序為何，結果一致
+recs = [{"name": f"img{i}.jpg"} for i in range(20)]
+train1, val1 = split_train_val(recs, 0.15, 0, "rain")
+train2, val2 = split_train_val(list(reversed(recs)), 0.15, 0, "rain")
+assert {r["name"] for r in train1} == {r["name"] for r in train2}
+assert {r["name"] for r in val1} == {r["name"] for r in val2}
+print("  split_train_val 決定性（不受輸入順序影響）符合預期")
+
+# split_train_val train/val 無重疊
+assert {r["name"] for r in train1}.isdisjoint({r["name"] for r in val1})
+print("  split_train_val train/val 無重疊符合預期")
+
+# split_train_val 不同 seed 產生不同切分
+train3, val3 = split_train_val(recs, 0.15, 1, "rain")
+assert {r["name"] for r in val1} != {r["name"] for r in val3}
+print("  split_train_val 不同 seed 產生不同切分符合預期")
+
+# write_data_yaml：names 順序與數量正確
+import tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as tmp:
+    out = Path(tmp) / "data.yaml"
+    write_data_yaml(out, "/fake/root", ["car", "truck", "bus"])
+    content = out.read_text(encoding="utf-8")
+    assert "0: car" in content and "1: truck" in content and "2: bus" in content
+    assert "path: /fake/root" in content
+print("  write_data_yaml 內容符合預期")
+
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
 print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")

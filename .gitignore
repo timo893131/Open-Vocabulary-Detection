@@ -4,6 +4,9 @@ results/
 results_smoke_test/
 results_prompt_ablation/
 results_preprocess_ablation/
+yolo_data/
+runs/
+results_finetune/
 __pycache__/
 *.pt
 weights/
