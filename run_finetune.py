@@ -37,6 +37,7 @@ def finetune_bucket(bucket_name, data_yaml, weights, out_dir, seed):
         name=bucket_name,
         seed=seed,
         verbose=False,
+        exist_ok=True,
     )
 
 
@@ -50,7 +51,7 @@ def main():
     args = ap.parse_args()
 
     yolo_data_root = Path(args.yolo_data)
-    out_dir = Path(args.out)
+    out_dir = Path(args.out).resolve()
 
     for bucket_name in args.buckets:
         data_yaml = yolo_data_root / bucket_name / "data.yaml"
