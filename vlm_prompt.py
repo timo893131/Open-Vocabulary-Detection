@@ -12,6 +12,11 @@ DESCRIBE_PROMPT = (
     "in one short sentence, focused on what would make objects hard to detect."
 )
 
+SHORT_DESCRIBE_PROMPT = (
+    "In 2-4 words, name the main condition in this driving scene that would "
+    "make objects hard to detect (e.g. low light, heavy rain, dense fog, glare)."
+)
+
 
 class VLMPromptGenerator:
     def __init__(self, model_id="Qwen/Qwen2-VL-2B-Instruct"):
@@ -21,10 +26,12 @@ class VLMPromptGenerator:
             model_id, dtype=torch.float16, device_map=self.device
         )
 
-    def describe(self, image_path):
-        """對單張圖片跑一次 VLM 推論，回傳生成的場景描述（去除頭尾空白）。"""
+    def describe(self, image_path, instruction=DESCRIBE_PROMPT):
+        """對單張圖片跑一次 VLM 推論，回傳生成的場景描述（去除頭尾空白）。
+        instruction 決定要 VLM 生成長句子還是短詞——預設沿用原本的長句子指令，
+        呼叫端可傳入 SHORT_DESCRIBE_PROMPT 改成短詞模式，內部推論邏輯完全不變。"""
         image = Image.open(image_path)
-        messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": DESCRIBE_PROMPT}]}]
+        messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": instruction}]}]
         text = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = self.processor(text=[text], images=[image], return_tensors="pt").to(self.device)
         out = self.model.generate(**inputs, max_new_tokens=50)
