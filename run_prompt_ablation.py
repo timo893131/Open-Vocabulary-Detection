@@ -9,8 +9,8 @@ PPE 安全帽合規偵測 Round 1：zero-shot 基準 vs 靜態 prompt 工程。�
 --display-conf 篩選，不影響分數。
 
 用法：
-    python run_prompt_ablation.py --images data/shel5k/JPEGImages \
-                                   --labels data/shel5k/Annotations \
+    python run_prompt_ablation.py --images data/shel5k/images \
+                                   --labels data/shel5k/annotations \
                                    --n-samples 300
 """
 import argparse
