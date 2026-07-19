@@ -8,6 +8,7 @@ yolo_data/
 runs/
 results_finetune/
 results_vlm_prompt_ablation/
+results_ppe_prompt_ablation/
 __pycache__/
 *.pt
 weights/
