@@ -75,6 +75,8 @@ peer-reviewed paper (PMC) and mirrored on Mendeley Data and GitHub (`MoyoG/SHEL5
 | `helmet` | 19,252 | *unused* |
 | `face` | 14,135 | *unused* |
 
+**Note on this table**: The class name strings listed above use spaces (e.g. `"head with helmet"`) and document the original design reasoning. These exact strings were superseded by Round 1's dataset verification — the real SHEL5K strings use underscores (e.g. `head_with_helmet`, `person_with_helmet`, `person_no_helmet`). See `data.py` and `docs/superpowers/plans/ppe-round1-task1-dataset-report.md` for the authoritative, verified mapping.
+
 After remapping: `hardhat`=16,048, `no-hardhat`=6,120, `person`=20,015 — every target class has a
 healthy five-figure instance count; `no-hardhat` (the class most analogous to BDD100K's
 perennially-starved rare classes) is smallest but still ~47x larger than BDD100K's fog training
@@ -130,6 +132,8 @@ def sample_pool(records, n, seed) -> list[dict]:
 def ground_truth_boxes(rec) -> list[tuple[str, tuple]]:
     """Same shape/contract as before: returns (class_name, box) pairs for one record."""
 ```
+
+**Note on this code block**: The `_CLASS_REMAP` keys shown above use spaces (e.g. `"head with helmet"`) and document the original design intent. These exact strings were superseded by Round 1's dataset verification — the real SHEL5K strings use underscores (e.g. `head_with_helmet`, `person_with_helmet`, `person_no_helmet`). See `data.py` and `docs/superpowers/plans/ppe-round1-task1-dataset-report.md` for the authoritative, verified implementation.
 
 ### 2. `yolo_format.py` — per-image dimensions instead of a hardcoded constant
 

@@ -1,9 +1,9 @@
 """
 不需要 GPU / 網路的離線驗證腳本：
-用假造的 BDD100K 格式資料，測試 data.py 的分桶邏輯與 evaluate.py 的 mAP 計算
-是否正確，確保這兩個模組本身沒有邏輯錯誤（模型推論的部分需要在有 GPU/網路的
-環境，例如 Colab，才能實際跑；這裡完全不做模型載入或推論，也不會下載權重）。
-注意：因為下面會從 model.py 匯入純函式 translate_class_name、從 visualize.py
+用 VOC-XML 小型 fixture，測試 data.py 的 SHEL5K 單一資料池載入邏輯（load_labels/sample_pool/ground_truth_boxes）
+與 evaluate.py 的 mAP 計算是否正確，確保這兩個模組本身沒有邏輯錯誤（模型推論的部分需要在有 GPU/網路的
+環境，例如 Colab，才能實際跑；這裡完全不做模型載入或推論，也不會下載權重）。注意：preprocess.py/yolo_format.py/vlm_prompt.py 的測試暫時保持原樣，沿用 BDD100K-shaped fixtures，留作後續更新。
+補充：因為下面會從 model.py 匯入純函式 translate_class_name、從 visualize.py
 匯入 filter_detections_by_conf 來測試，而 model.py 在模組層級 import torch /
 ultralytics、visualize.py import cv2，所以執行本腳本仍需要這些套件已安裝
 （即使實際上完全不會用到模型或讀寫真的圖片）。
@@ -229,4 +229,3 @@ assert prompt_map == {
 print("  build_vlm_prompts 組合符合預期")
 
 print("\n全部通過：data.py 與 evaluate.py 的邏輯正確無誤。")
-print("下一步：在有 GPU/網路的環境（建議 Google Colab）安裝 ultralytics 並換上真實 BDD100K 資料即可出圖出報告。")
