@@ -223,8 +223,11 @@ removed — one comparison per round, not four.
 
 ## Output format
 
-`report.md` (per round): `| Class | #GT | mAP@0.5 (condition A) | mAP@0.5 (condition B) | Δ |`
-(one row per condition-pair comparison, not one row per bucket).
+`report.md` (per round): a single summary row (no bucket column, since there is exactly one
+pool): `| #Images | mAP@0.5 (condition A) | mAP@0.5 (condition B) | Δ |`. Round 1 has exactly two
+conditions (`plain`, `elaborated`), so `report.md` has exactly one data row with those two
+columns plus their delta — this is the single-pool equivalent of the prior project's
+one-row-per-bucket table, collapsed to one row total since bucketing is gone.
 
 `report_per_class.md`: `| Class | AP (condition A) | AP (condition B) |` — same shape as every
 prior round, just without a `Bucket` column.
