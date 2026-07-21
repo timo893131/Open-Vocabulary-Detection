@@ -1,67 +1,70 @@
-# 開放詞彙物件偵測 Demo — 惡劣天氣自駕場景
+# 開放詞彙物件偵測實驗平台
 
-延續碩士論文 **DVLA-AFR**（惡劣天氣下的單一來源域泛化物件偵測）的評估設計，
-把偵測器換成**開放詞彙（open-vocabulary）**的 **YOLO-World**：不用重新訓練固定
-類別的偵測頭，只要給文字提示（"car", "pedestrian", "traffic light"…）就能指定
-要偵測的類別，這正是目前 ADAS／自駕相關職缺很常問的關鍵詞。
+用 **YOLO-World**（CLIP 文字編碼器驅動的零樣本開放詞彙偵測器）打造的實驗平台：不用重新訓練固定類別的偵測頭，只要給文字提示（`"car"`, `"hardhat"`, `"traffic light"`…）就能指定要偵測的類別。專案的核心不是單一次訓練，而是**系統性測試哪些方法真的能提升偵測效能**——包括 prompt 工程、VLM 輔助動態提示、傳統影像前處理、輕量 fine-tuning——並且用嚴謹的對照實驗（固定 seed、可重現抽樣、per-class 拆解、獨立複驗）誠實回報每種方法的實際效果，包括負面結果。
 
-## 為什麼選這個資料集：BDD100K
+## 專案脈絡
 
-原本論文用的資料集已經清掉了，這裡改用 **BDD100K 10K 子集**，原因：
+專案分兩個階段，每個階段都遵循「設計文件 → 實作計畫 → 開發 → 獨立審查」的流程，每一輪實驗、每一次程式碼異動都有完整記錄（見 `docs/`）。
 
-1. **原生就有 weather / timeofday 標籤**（clear／rainy／foggy／snowy…、
-   daytime／night／dawn-dusk…），可以直接拿來重現論文「訓練域（晴天日間）
-   vs 未見天候域（夜間/雨天/濃霧/黃昏）」的分桶評估邏輯，不用自己重新標註。
-2. **業界／學界都認識這個資料集**，履歷上寫「BDD100K」比自製小資料集更有辨識度，
-   域泛化相關論文也常拿它當 benchmark，跟你論文的敘事完全接得上。
-3. 10K 子集（而非完整 100K）大小可控，免費註冊後就能下載，適合快速做出成果。
+### Phase 1：自駕場景天候域泛化（BDD100K，已歸檔）
 
-下載連結（需要免費註冊）：<https://doc.bdd100k.com/download.html>
-下載 `10K images` + 對應的 `det_20 labels`（json 檔）即可，不需要完整 100K。
+在 BDD100K 自駕資料集上，測試「訓練域（晴天日間）vs 未見天候域（夜間/雨天/濃霧/黃昏）」的域泛化問題，跑了 6 輪對照實驗：
 
-> 備註：目前這個 sandbox 環境本身連不到 HuggingFace / Kaggle，也裝不動
-> PyTorch（單次操作有 45 秒限制，模型套件太大會下載不完），所以模型推論
-> 的部分沒辦法在這裡直接跑給你看。程式碼本身的邏輯（分桶、mAP 計算）已經
-> 用假資料驗證過沒有 bug，实际推論請在 **Google Colab**（免費 GPU、網路暢通）
-> 或你自己的機器上執行，`open_vocab_detection_demo.ipynb` 已經把所有步驟包好了。
+| 輪次 | 測試方法 | 結果 |
+|---|---|---|
+| 1-2 | 天候描述式 prompt 工程 | 負面——任何 prompt 修飾都輸給純類別名稱 |
+| 3 | 傳統 CV 前處理（CLAHE / 去噪 / 去霧） | 負面——每種強化都讓 mAP 變差 |
+| 4 | 輕量 fine-tuning（凍結骨幹，只訓練 neck+head） | **正面**——night mAP@0.5 +0.112，效果跟訓練張數幾乎線性相關 |
+| 5-6 | VLM（Qwen2-VL）動態生成 per-image prompt | 負面/部分回補——長句子最傷，改短詞後回補大半損傷但仍未打贏基準 |
 
-## 檔案說明
+**結論**：6 輪裡只有動到模型權重的 fine-tuning 是唯一乾淨的正面訊號，而且它的效果被資料量卡住——BDD100K 完整下載後，某些天候類別（如濃霧）在整個資料集裡本來就只有 130 張訓練圖，不是下載不完整的問題，是資料集本身的限制。
+
+### Phase 2：工地安全帽合規偵測（SHEL5K，進行中）
+
+基於 Phase 1 的發現，把專案遷移到一個資料量更充足、天花板更高的任務：偵測工地照片裡的人員是否配戴安全帽（`person` / `hardhat` / `no-hardhat` 三類），資料集換成 **SHEL5K**（5,000 張真實工地照片，75,578 個標註框），拿掉環境天候分桶的評估框架，改成單一整體評估。
+
+| 輪次 | 測試方法 | 結果 |
+|---|---|---|
+| 1 | zero-shot 基準 vs 「類別特徵描述」式 prompt 工程 | **正面**——mAP@0.5 從 0.495 提升到 0.535（+0.040），這是整個專案第一次 prompt 工程贏過基準，獨立用 4 組不同 seed 複驗確認效果穩定重現 |
+
+**進行中**：VLM 兩階段裁切分類（先偵測候選頭部框，再讓 VLM 逐一判斷是否配戴安全帽）、前處理消融、fine-tuning，依序規劃中。
+
+## 系統架構
+
+```
+輸入影像 → [可選：前處理強化] → [可選：VLM 生成/輔助 prompt]
+         → OpenVocabDetector（YOLO-World + CLIP 文字編碼器零樣本比對）
+         → 自製 mAP@0.5 評估器（逐類別 AP 拆解）
+```
 
 | 檔案 | 用途 |
 |---|---|
-| `data.py` | 讀取 BDD100K label json，依 weather/timeofday 分桶，取出各桶的 ground-truth 框 |
-| `model.py` | 包裝 Ultralytics YOLO-World，`set_classes()` 就是「開放詞彙」的關鍵 |
-| `evaluate.py` | 不依賴 pycocotools 的 mAP@0.5 計算器 |
+| `model.py` | 包裝 Ultralytics YOLO-World，`set_classes()` 是「開放詞彙」的關鍵機制 |
+| `data.py` | 讀取資料集標註、抽樣、取出 ground-truth 框（目前對應 SHEL5K） |
+| `evaluate.py` | 不依賴 pycocotools 的 mAP@0.5 計算器，含逐類別 AP 拆解 |
+| `preprocess.py` | 傳統 CV 影像強化（CLAHE 對比提升、雙邊濾波去噪、簡化版去霧） |
+| `vlm_prompt.py` | 本地 VLM（Qwen2-VL-2B-Instruct）輔助的動態 prompt / 分類邏輯 |
 | `visualize.py` | 把偵測框畫到圖上存檔，當作報告的質化範例 |
-| `run_demo.py` | 主程式：跑推論、算每個天候桶的 mAP、輸出 `report.md` 與範例圖 |
-| `test_offline.py` | 用假資料驗證 `data.py` / `evaluate.py` 邏輯是否正確（不需要 GPU） |
-| `open_vocab_detection_demo.ipynb` | 可直接在 Google Colab 打開執行的完整版本 |
+| `run_prompt_ablation.py` / `run_preprocess_ablation.py` / `run_finetune.py` / `run_vlm_prompt_ablation.py` | 各輪對照實驗的驅動腳本 |
+| `test_offline.py` | 不需要 GPU/網路的離線邏輯驗證（分桶/抽樣/評估/格式轉換等純邏輯） |
 
-## 快速開始（Google Colab，推薦）
-
-1. 到 <https://doc.bdd100k.com/download.html> 免費註冊並下載 `10K images` + `det_20 labels`（val split 即可）
-2. 打開 `open_vocab_detection_demo.ipynb`，選 **Runtime → Change runtime type → GPU**
-3. 依 notebook 裡的步驟：安裝套件 → 寫入程式碼 → 跑離線驗證 → 掛載資料集 → 執行 demo
-4. 跑完會得到 `results/report.md`（各天候桶的 mAP@0.5 表格）與幾張標好框的範例圖
-
-## 本機執行
+## 快速開始
 
 ```bash
 pip install -r requirements.txt
-python run_demo.py \
-  --images /path/to/bdd100k/images/10k/val \
-  --labels /path/to/bdd100k_labels_images_val.json \
-  --n-per-bucket 30 \
-  --out results
+python test_offline.py          # 離線驗證核心邏輯，不需要 GPU
+python run_prompt_ablation.py \
+  --images data/shel5k/images \
+  --labels data/shel5k/annotations \
+  --n-samples 300
 ```
 
-## 跑完之後怎麼寫進履歷
+跑完會在 `results_ppe_prompt_ablation/`（或對應輪次的輸出資料夾）產出 `report.md`（整體 mAP 比較表）、`report_per_class.md`（逐類別拆解）與標好框的範例圖。
 
-把 `results/report.md` 的數字填進履歷「專案經驗」，例如：
+## 專案文件
 
-> 以 YOLO-World 建立零樣本開放詞彙物件偵測 pipeline，在 BDD100K 惡劣天氣子集上
-> 依天候/時段分桶評估，量化夜間、雨天、濃霧、黃昏等未見天候下的 mAP@0.5 表現，
-> 呼應碩士論文之域泛化評估設計。
+每一輪實驗的完整設計動機、架構決策、實作計畫都保留在 `docs/superpowers/`：
 
-有實際數字最有說服力，建議至少完整跑一次、把真實數字放上履歷，再跟我說一聲，
-我可以幫你把履歷跟自傳的專案段落一起更新成最終版本。
+- `docs/superpowers/specs/` — 每輪的設計文件（為什麼這樣設計、考慮過哪些替代方案）
+- `docs/superpowers/plans/` — 每輪的逐步實作計畫（含測試策略）
+- `results_*/` — 各輪實際跑出來的報告與範例圖

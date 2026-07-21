@@ -1,7 +1,7 @@
 """
 端到端 demo：用 YOLO-World 做零樣本開放詞彙偵測，在 BDD100K 的
-惡劣天氣子集上依天候/時段分桶評估，呼應論文 DVLA-AFR「訓練域 vs
-未見天候域」的評估設計。
+惡劣天氣子集上依天候/時段分桶評估「訓練域（晴天日間）vs 未見天候域
+（夜間/雨天/濃霧/黃昏）」的域泛化表現。
 
 用法：
     python run_demo.py --images /path/to/bdd100k/images/10k/val \
