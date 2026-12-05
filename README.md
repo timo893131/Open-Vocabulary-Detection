@@ -2,7 +2,9 @@
 
 用 **YOLO-World**（CLIP 文字編碼器驅動的零樣本開放詞彙偵測器）打造的實驗平台：不用重新訓練固定類別的偵測頭，只要給文字提示（`"car"`, `"hardhat"`, `"traffic light"`…）就能指定要偵測的類別。專案的核心不是單一次訓練，而是**系統性測試哪些方法真的能提升偵測效能**——包括 prompt 工程、VLM 輔助動態提示、傳統影像前處理、輕量 fine-tuning——並且用嚴謹的對照實驗（固定 seed、可重現抽樣、per-class 拆解、獨立複驗）誠實回報每種方法的實際效果，包括負面結果。
 
-**一句話摘要**：在 BDD100K 上做了 4 種方法、6 輪消融實驗。不動模型權重的方法（prompt 工程、VLM 動態 prompt、影像前處理）在所有天候桶都輸給 zero-shot 基準，只有 fine-tuning 是正面結果：夜間場景 mAP@0.5 **0.233 → 0.345（+0.112）**，而且增益隨訓練資料量上升。之後依據這個結論，把專案轉到資料量充足的工地安全帽偵測（SHEL5K）。
+**一句話摘要**：在 BDD100K 上做了 4 種方法、6 輪消融實驗。不動模型權重的方法（prompt 工程、VLM 動態 prompt、影像前處理）在所有天候桶都輸給 zero-shot 基準，只有 fine-tuning 是正面結果：夜間場景 mAP@0.5 **0.233 → 0.345（+0.112）**，而且增益隨訓練資料量上升。之後依據這個結論，把專案轉到資料量充足的工地安全帽偵測（SHEL5K），在新任務上 prompt 工程第一次贏過基準：mAP@0.5 **0.495 → 0.535（+0.040）**。
+
+> **TL;DR (English)** — Ablation study of an open-vocabulary detector (YOLO-World) across 4 methods and 6 rounds on BDD100K. Prompt engineering, VLM-generated prompts and image preprocessing all underperformed the zero-shot baseline; only lightweight fine-tuning (frozen backbone, neck + head trained) helped: night-scene mAP@0.5 **0.233 → 0.345 (+0.112)**, with gains growing with training-set size. The project then moved to hard-hat compliance detection (SHEL5K), where descriptive class prompts raised mAP@0.5 **0.495 → 0.535 (+0.040)**.
 
 ## 結果一覽
 
