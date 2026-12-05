@@ -1,9 +1,9 @@
 """
-從各輪 results_*/report*.md 讀取既有數字，畫 README 用的圖，輸出到 docs/img/。
+從 results/phase1/*/report*.md 讀取既有數字，畫 README 用的圖，輸出到 docs/img/。
 只讀報告、不跑模型、不需要 GPU 或資料集；圖上每個數字都能在對應 report 找到。
 
 用法：
-    python docs/make_figures.py
+    python scripts/make_phase1_figures.py
 """
 from pathlib import Path
 
@@ -59,10 +59,10 @@ def style(ax):
 
 def fig_ablation_overview():
     """BDD100K 各方法相對 zero-shot 的 Δ mAP@0.5，依天候桶分組。"""
-    prompt = by_bucket(read_table(ROOT / "results_prompt_ablation/report.md"))
-    vlm = by_bucket(read_table(ROOT / "results_vlm_prompt_ablation/report.md"))
-    pre = by_bucket(read_table(ROOT / "results_preprocess_ablation/report.md"))
-    ft = by_bucket(read_table(ROOT / "results_finetune/report.md"))
+    prompt = by_bucket(read_table(ROOT / "results/phase1/prompt_ablation/report.md"))
+    vlm = by_bucket(read_table(ROOT / "results/phase1/vlm_prompt_ablation/report.md"))
+    pre = by_bucket(read_table(ROOT / "results/phase1/preprocess_ablation/report.md"))
+    ft = by_bucket(read_table(ROOT / "results/phase1/finetune/report.md"))
 
     methods = [
         ("Prompt: weather-descriptive", prompt, "Delta weather"),
@@ -107,7 +107,7 @@ def fig_ablation_overview():
 
 def fig_finetune_vs_data():
     """Fine-tuning 增益 vs 該桶訓練圖張數。"""
-    ft = by_bucket(read_table(ROOT / "results_finetune/report.md"))
+    ft = by_bucket(read_table(ROOT / "results/phase1/finetune/report.md"))
     pts = sorted(((TRAIN_IMAGES[b], num(ft[b]["Delta"]), b) for b in TRAIN_IMAGES))
 
     fig, ax = plt.subplots(figsize=(6, 3.8), dpi=200)
@@ -134,7 +134,7 @@ def fig_finetune_vs_data():
 
 def fig_finetune_night_per_class():
     """Night 桶逐類別 AP：zero-shot -> fine-tuned（只畫有標註的類別）。"""
-    rows = [r for r in read_table(ROOT / "results_finetune/report_per_class.md")
+    rows = [r for r in read_table(ROOT / "results/phase1/finetune/report_per_class.md")
             if r["Bucket"] == "night" and num(r["AP (zero-shot)"]) is not None]
     rows.sort(key=lambda r: num(r["AP (fine-tuned)"]) - num(r["AP (zero-shot)"]))
 
