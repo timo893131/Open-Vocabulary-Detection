@@ -1,5 +1,21 @@
 # 開放詞彙物件偵測實驗平台
 
+## 結果一覽
+
+各方法相對於 zero-shot 基準（純類別名稱 prompt）的 mAP@0.5 變化。數字直接取自各輪 `report.md`，點連結可看完整表格。
+
+| 方法 | 資料集 / 評估範圍 | 基準 mAP@0.5 | 套用後 mAP@0.5 | Δ mAP@0.5 | 報告 |
+|---|---|---|---|---|---|
+| Prompt 工程（天候描述 / CLIP 風格） | BDD100K，night / rain / fog / dusk 四桶 | 0.233–0.315 | 0.069–0.218 | −0.032 ～ −0.173 | [results_prompt_ablation](results_prompt_ablation/report.md) |
+| Prompt 工程（類別特徵描述） | SHEL5K，300 張 | 0.495 | 0.535 | **+0.040** | [results_ppe_prompt_ablation](results_ppe_prompt_ablation/report.md) |
+| VLM 輔助 prompt（Qwen2-VL，長句 / 短詞） | BDD100K，四桶 | 0.233–0.315 | 0.083–0.212 | −0.038 ～ −0.201 | [results_vlm_prompt_ablation](results_vlm_prompt_ablation/report.md) |
+| 影像前處理（CLAHE / 去噪 / 去霧） | BDD100K，四桶 | 0.233–0.315 | 0.205–0.312 | −0.003 ～ −0.028 | [results_preprocess_ablation](results_preprocess_ablation/report.md) |
+| **Fine-tuning**（凍結骨幹，訓練 neck+head） | BDD100K，**night** 桶（80 張） | 0.233 | 0.345 | **+0.112** | [results_finetune](results_finetune/report.md) |
+| Fine-tuning | BDD100K，dusk / rain 桶（各 80 張） | 0.315 / 0.256 | 0.345 / 0.259 | +0.030 / +0.003 | [results_finetune](results_finetune/report.md) |
+
+- 「fine-tuning 提升 0.11」指的是 BDD100K **night** 桶：0.233 → 0.345（+0.112）。同一輪的 dusk、rain 分別只有 +0.030、+0.003；fog 桶只有 3 張訓練圖，沒有做 fine-tuning。
+- zero-shot 基準各桶數字見 [results/report.md](results/report.md)。
+
 用 **YOLO-World**（CLIP 文字編碼器驅動的零樣本開放詞彙偵測器）打造的實驗平台：不用重新訓練固定類別的偵測頭，只要給文字提示（`"car"`, `"hardhat"`, `"traffic light"`…）就能指定要偵測的類別。專案的核心不是單一次訓練，而是**系統性測試哪些方法真的能提升偵測效能**——包括 prompt 工程、VLM 輔助動態提示、傳統影像前處理、輕量 fine-tuning——並且用嚴謹的對照實驗（固定 seed、可重現抽樣、per-class 拆解、獨立複驗）誠實回報每種方法的實際效果，包括負面結果。
 
 ## 專案脈絡
