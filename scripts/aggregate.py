@@ -122,12 +122,61 @@ def method_table(R):
         img_r = mean_std([_get(r, "test", "at_threshold", "recall90", "image", "recall") for r in runs])
         img_p = mean_std([_get(r, "test", "at_threshold", "recall90", "image", "precision") for r in runs])
         thr = mean_std([_get(r, "thresholds", "recall90") for r in runs])
-        rows.append("| {} | 3,500 | {} | {} | {} | {} | {} | {:.3f} / {:.3f} | {:.3f}（平均） |".format(
+        miss = sum(not _get(r, "thresholds", "recall90_reached_on_val") for r in runs)
+        note = f"（{miss}/{len(runs)} 個 seed 在 val 未達 0.90）" if miss else ""
+        rows.append("| {} | 3,500 | {} | {} | {} | {} | {} | {:.3f} / {:.3f} | {:.3f}（平均）{} |".format(
             label, ms("test", "detection", "mAP50"), ms("test", "detection", "mAP50_95"),
             ms("test", "at_threshold", "recall90", "person", "recall"),
             ms("test", "at_threshold", "recall90", "person", "precision"),
-            ms("test", "at_threshold", "recall90", "person", "f1"), img_r["mean"], img_p["mean"], thr["mean"]))
+            ms("test", "at_threshold", "recall90", "person", "f1"), img_r["mean"], img_p["mean"], thr["mean"], note))
     return "\n".join(rows)
+
+
+def best_f1_table(R):
+    """Second operating point: the threshold with the best violation F1 on val, applied to test."""
+    rows = ["| 方法 | 門檻（val 選定） | 違規 recall | 違規 precision | 違規 F1 | 影像告警 recall / precision |",
+            "|---|---|---|---|---|---|"]
+    for rid, label in ZERO_SHOT:
+        m = R.metrics(rid)
+        at = _get(m, "test", "at_threshold", "best_f1")
+        if not at:
+            rows.append(f"| {label} | {NA} | {NA} | {NA} | {NA} | {NA} |")
+            continue
+        p, i = at["person"], at["image"]
+        rows.append(f"| {label} | {at['threshold']:.3f} | {p['recall']:.3f} | {p['precision']:.3f} | {p['f1']:.3f} | "
+                    f"{i['recall']:.3f} / {i['precision']:.3f} |")
+    for kind, label in TRAINED:
+        runs = trained_runs(R, kind, None)
+        if not runs:
+            rows.append(f"| {label} | {NA} | {NA} | {NA} | {NA} | {NA} |")
+            continue
+
+        def ms(*k):
+            return pm(mean_std([_get(r, "test", "at_threshold", "best_f1", *k) for r in runs]))
+        thr = mean_std([_get(r, "thresholds", "best_f1") for r in runs])
+        img_r = mean_std([_get(r, "test", "at_threshold", "best_f1", "image", "recall") for r in runs])
+        img_p = mean_std([_get(r, "test", "at_threshold", "best_f1", "image", "precision") for r in runs])
+        rows.append(f"| {label} | {thr['mean']:.3f}（平均） | {ms('person', 'recall')} | {ms('person', 'precision')} | "
+                    f"{ms('person', 'f1')} | {img_r['mean']:.3f} / {img_p['mean']:.3f} |")
+    return "\n".join(rows)
+
+
+def recall_ceiling_note(R):
+    """Test recall at the lowest threshold: the most a method can catch, and what it misses."""
+    lines = []
+    for kind, label in TRAINED:
+        runs = trained_runs(R, kind, None)
+        if not runs:
+            continue
+        top = mean_std([_get(r, "test", "curve_person")[0]["recall"] for r in runs])
+        nohead = mean_std([_get(r, "test", "recall_by_attribute", "size", "no head box", "recall") for r in runs])
+        n_nohead = _get(runs[0], "test", "recall_by_attribute", "size", "no head box", "n")
+        lines.append(f"- {label}：門檻降到最低（{_get(runs[0], 'test', 'curve_person')[0]['threshold']}）時 test 違規 recall 為 "
+                     f"{pm(top)}；其中沒有頭部標註的違規（n={n_nohead}）只抓到 {pm(nohead)}。")
+    if not lines:
+        return ""
+    return ("recall ≥ 0.90 的目標在 val 上達不到時，門檻會落在網格最低值，precision 隨之崩落。各方法能達到的 recall 上限：\n\n"
+            + "\n".join(lines))
 
 
 def per_class_table(R):
@@ -152,12 +201,12 @@ def data_efficiency(R):
             runs = trained_runs(R, kind, n)
             pts.append({"n": 3500 if n is None else n,
                         "mAP50": mean_std([_get(r, "test", "detection", "mAP50") for r in runs]),
-                        "f1": mean_std([_get(r, "test", "at_threshold", "recall90", "person", "f1") for r in runs])})
+                        "f1": mean_std([_get(r, "test", "at_threshold", "best_f1", "person", "f1") for r in runs])})
         curves[kind] = pts
     ref = {rid: R.metrics(rid) for rid, _ in ZERO_SHOT}
     best_zs = max(((rid, m["test"]["detection"]["mAP50"]) for rid, m in ref.items() if m),
                   key=lambda x: x[1], default=None)
-    rows = ["| 訓練圖張數 | d. YOLO-World FT mAP@0.5 | e. YOLO11s mAP@0.5 | d. 違規 F1 | e. 違規 F1 |", "|---|---|---|---|---|"]
+    rows = ["| 訓練圖張數 | d. YOLO-World FT mAP@0.5 | e. YOLO11s mAP@0.5 | d. 違規 F1（val 最佳 F1 門檻） | e. 違規 F1（val 最佳 F1 門檻） |", "|---|---|---|---|---|"]
     for i, n in enumerate(DATA_EFFICIENCY_N):
         w, c = curves["world"][i], curves["closed"][i]
         rows.append(f"| {3500 if n is None else n} | {pm(w['mAP50'])} | {pm(c['mAP50'])} | {pm(w['f1'])} | {pm(c['f1'])} |")
@@ -206,14 +255,16 @@ def legacy_table(R):
 
 
 def attribute_table(R):
-    rows = ["| 方法 | " + " | ".join(["頭 <16px", "頭 16–32px", "頭 ≥32px", "與他人重疊", "未重疊"]) + " |", "|---|---|---|---|---|---|"]
-    keys = [("size", "<16px"), ("size", "16–32px"), ("size", "≥32px"), ("crowded", "crowded"), ("crowded", "isolated")]
+    rows = ["| 方法 | " + " | ".join(["頭 <16px", "頭 16–32px", "頭 ≥32px", "沒有頭部標註", "與他人重疊", "未重疊"]) + " |",
+            "|---|---|---|---|---|---|---|"]
+    keys = [("size", "<16px"), ("size", "16–32px"), ("size", "≥32px"), ("size", "no head box"),
+            ("crowded", "crowded"), ("crowded", "isolated")]
     entries = [(rid, label) for rid, label in ZERO_SHOT] + [(run_id(k, None, 0), label + "（seed 0）") for k, label in TRAINED]
     for rid, label in entries:
         m = R.metrics(rid)
         a = _get(m, "test", "recall_by_attribute")
         if not a:
-            rows.append(f"| {label} | " + " | ".join([NA] * 5) + " |")
+            rows.append(f"| {label} | " + " | ".join([NA] * len(keys)) + " |")
             continue
         cells = []
         for g, k in keys:
@@ -363,7 +414,8 @@ def main():
     curves, best_zs, crossing, de_table = data_efficiency(R)
     sections = [
         ("資料集（SHEL5K，決定性切分）", stats_table(R)),
-        ("方法比較（test，門檻在 val 上選定為 recall ≥ 0.90）", method_table(R)),
+        ("方法比較（test，門檻在 val 上選定為 recall ≥ 0.90）", method_table(R) + "\n\n" + recall_ceiling_note(R)),
+        ("另一個操作點：val 上違規 F1 最佳的門檻（test）", best_f1_table(R)),
         ("逐類別 AP@0.5（test）", per_class_table(R)),
         ("zero-shot 方法之間的成對比較", paired_deltas(R, args.n_boot)),
         ("資料效率（test mAP@0.5 與違規 F1，3 個 seed 平均 ± 標準差）", de_table),
@@ -371,7 +423,7 @@ def main():
         ("推論延遲", latency_table(R)),
         ("舊評估器偏差（Round 1 重跑）", legacy_table(R)),
     ]
-    md = ["# Phase 2 結果（由 scripts/aggregate.py 從 Colab 結果檔產生）", "",
+    md = ["# Phase 2 結果（由 scripts/aggregate.py 從實驗結果檔產生）", "",
           "所有數字來自結果資料夾裡的 metrics / latency / meta JSON；「未測」表示該設定沒有結果檔。", ""]
     for title, body in sections:
         md += [f"## {title}", "", body, ""]
