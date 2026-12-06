@@ -50,9 +50,14 @@ def violation_units(gt):
     return units
 
 
-def match_alerts(units, alerts):
-    """alerts: [(score, box)] sorted by descending score -> bool array (True = caught a unit)."""
+def match_alerts(units, alerts, return_units=False):
+    """alerts: [(score, box)] sorted by descending score -> bool array (True = caught a unit).
+
+    With ``return_units`` also returns, per unit, the score of the alert that caught it
+    (None if never caught): the unit counts as caught at threshold t iff that score >= t.
+    """
     caught = [False] * len(units)
+    catch_score = [None] * len(units)
     hits = np.zeros(len(alerts), dtype=bool)
     for a, (_, box) in enumerate(alerts):
         cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
@@ -69,16 +74,20 @@ def match_alerts(units, alerts):
         if candidates:
             u = min(candidates)[1]
             caught[u] = True
+            catch_score[u] = alerts[a][0]
             hits[a] = True
+    if return_units:
+        return hits, catch_score
     return hits
 
 
 class ComplianceEval:
     def __init__(self, gts, preds, alert_class=ALERT_CLASS):
         self.images = sorted(gts)
-        scores, hits, img_ids = [], [], []
+        scores, hits, img_ids, boxes = [], [], [], []
         self.n_units = np.zeros(len(self.images))
         self.img_max_score = np.zeros(len(self.images))
+        self.units = []  # (image, kind, box, catch_score) for error analysis
         for i, name in enumerate(self.images):
             units = violation_units(gts[name])
             self.n_units[i] = len(units)
@@ -86,8 +95,10 @@ class ComplianceEval:
                 ((s, b) for c, s, b in preds.get(name, []) if c == alert_class),
                 key=lambda x: -x[0],
             )
-            h = match_alerts(units, alerts)
+            h, catch = match_alerts(units, alerts, return_units=True)
+            self.units.extend((name, k, b, c) for (k, b), c in zip(units, catch))
             scores.extend(s for s, _ in alerts)
+            boxes.extend(b for _, b in alerts)
             hits.extend(h.tolist())
             img_ids.extend([i] * len(alerts))
             self.img_max_score[i] = alerts[0][0] if alerts else 0.0
@@ -95,11 +106,21 @@ class ComplianceEval:
         self.scores = np.asarray(scores, dtype=float)[order]
         self.hits = np.asarray(hits, dtype=bool)[order]
         self.img = np.asarray(img_ids, dtype=int)[order]
+        self.alert_boxes = [boxes[j] for j in order]
         self.img_positive = self.n_units > 0
 
     @property
     def n_images(self):
         return len(self.images)
+
+    def false_alarms(self, thr):
+        """[(image, score, box)] of alerts at or above thr that caught nobody."""
+        return [(self.images[self.img[j]], float(self.scores[j]), self.alert_boxes[j])
+                for j in range(len(self.scores)) if self.scores[j] >= thr and not self.hits[j]]
+
+    def missed_units(self, thr):
+        """[(image, kind, box)] of violation units not caught at thr."""
+        return [(n, k, b) for n, k, b, c in self.units if c is None or c < thr]
 
     def person_level(self, thr, weights=None):
         w = np.ones(self.n_images) if weights is None else np.asarray(weights, float)

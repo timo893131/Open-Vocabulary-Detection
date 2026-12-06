@@ -2,10 +2,14 @@
 # torch / torchvision are deliberately NOT pinned: install the build that matches
 # your CUDA (Colab already ships one). Tested with torch 2.15.0 (CPU).
 ultralytics==8.4.226
+# YOLO-World's CLIP text encoder (ultralytics installs it on demand; pinned so installs work offline too)
+clip @ git+https://github.com/ultralytics/CLIP.git
+ftfy==6.3.1
+regex==2026.12.2
 transformers==5.26.0
 accelerate==1.16.0
 opencv-python-headless==5.1.0.95
 numpy==2.5.3
-pillow==13.0.0.post1
+pillow==13.0.0
 matplotlib==3.11.2
 gradio==6.33.0

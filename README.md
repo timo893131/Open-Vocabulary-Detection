@@ -2,7 +2,7 @@
 
 **用文字指定要偵測的東西，不重新標註也能上線嗎？要標多少張才划算？** 這個專案用 YOLO-World（CLIP 文字編碼器）、Qwen2-VL 與自己實作的 COCO 評估器，在工地安全帽合規偵測（SHEL5K）上比較「零標註的開放詞彙方法」和「標註後訓練的傳統做法」，並用業務指標回答：沒戴安全帽的人，有多少被抓到？
 
-> **狀態**：Phase 2 的評估工具已完成並經測試（本次 PR）；實驗腳本與 Colab 執行流程在下一階段加入。下面 Phase 2 的結果欄位在實際跑完前一律標示「未測」。
+> **狀態**：Phase 2 的評估工具、實驗腳本與 Colab 執行流程已完成，並在合成資料上端到端測試過；實驗本身尚未在 GPU 上執行。下面 Phase 2 的結果欄位在實際跑完前一律標示「未測」。
 
 > **TL;DR (English)** — Open-vocabulary detection (YOLO-World + CLIP, Qwen2-VL) for hard-hat compliance on SHEL5K, compared against fine-tuning and a closed-set YOLO under one COCO-checked evaluator, with person-level violation recall and a data-efficiency curve. Phase 1 (archived) was a 6-round ablation on BDD100K weather domains where only fine-tuning helped (night mAP@0.5 0.233 → 0.345, +0.112, computed with an evaluator later found to pool boxes across images; see below).
 
@@ -78,7 +78,11 @@ Phase 1 延續作者碩士論文 DVLA-AFR 的「單一來源域泛化」評估�
 | 路徑 | 內容 |
 |---|---|
 | `ovd/data/` | SHEL5K VOC 解析（保留人層級的戴／未戴標註）、決定性切分、YOLO 格式匯出 |
-| `ovd/eval/` | COCO 對齊的偵測評估、合規指標、bootstrap；`legacy_pooled.py` 為舊評估器（僅用於量化偏差） |
+| `ovd/eval/` | COCO 對齊的偵測評估、合規指標、bootstrap、錯誤分析屬性；`legacy_pooled.py` 為舊評估器（僅用於量化偏差） |
+| `ovd/models/` | YOLO-World / YOLO11 統一介面、Qwen2-VL 頭部裁切分類、兩階段流程 |
+| `ovd/config.py`、`ovd/jobs.py`、`ovd/pipeline.py` | 所有實驗設定集中一處；41 個 job 的執行計畫（A–D 四組）與實作，可斷點續跑 |
+| `scripts/` | `run_jobs.py`（依時間預算執行）、`download_shel5k.py`、`package_results.py`、`aggregate.py`（結果 → 報告與圖） |
+| `notebooks/colab_runner.ipynb` | Colab 免費版 T4 的執行器（由 `scripts/make_colab_notebook.py` 產生） |
 | `tests/` | pytest，CI 不需要 GPU、torch 或資料集 |
 | `legacy/` | Phase 1 與 Round 1 的凍結程式碼，說明見 [legacy/README.md](legacy/README.md) |
 | `results/` | 各輪報告；`phase1/` 為歸檔結果 |
@@ -91,7 +95,15 @@ pip install -r requirements-dev.txt
 python -m pytest -q tests        # 不需要 GPU、torch 或資料集
 ```
 
-完整實驗流程（Colab）在下一階段加入。
+完整實驗：在 Colab 打開 [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb)，依序執行 Run A–D（共約 8–10 小時 T4，可分多天、斷線續跑），最後下載 `ovd_results.zip`，再用 `python scripts/aggregate.py --results <解壓後資料夾>` 產生報告與圖。
+
+不用 GPU 也能確認整條流程能跑（合成資料，數字沒有意義）：
+
+```bash
+pip install -r requirements.txt   # 另外安裝適合你環境的 torch
+python -c "import sys; sys.path.insert(0, 'tests'); from synthetic import make_dataset; make_dataset('/tmp/syn')"
+OVD_SMOKE=1 python scripts/run_jobs.py --root /tmp/syn_out --data /tmp/syn --work /tmp/syn_work --group A
+```
 
 ## 資料與授權
 
