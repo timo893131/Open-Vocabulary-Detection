@@ -3,16 +3,16 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-# Data and model weights are never committed (see README: Data & licences)
-data/
-yolo_data/
-runs/
-weights/
+# Data and model weights are never committed (root-anchored, so ovd/data/ is not caught) (see README: Data & licences)
+/data/
+/yolo_data/
+/runs/
+/weights/
 *.pt
 *.safetensors
 
 # Raw experiment artefacts (predictions, checkpoints); only summaries under results/ are committed
-artifacts/
+/artifacts/
 *.zip
 
 # Secrets
