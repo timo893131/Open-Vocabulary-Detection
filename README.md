@@ -82,6 +82,7 @@ Phase 1 延續作者碩士論文 DVLA-AFR 的「單一來源域泛化」評估�
 | `ovd/models/` | YOLO-World / YOLO11 統一介面、Qwen2-VL 頭部裁切分類、兩階段流程 |
 | `ovd/config.py`、`ovd/jobs.py`、`ovd/pipeline.py` | 所有實驗設定集中一處；41 個 job 的執行計畫（A–D 四組）與實作，可斷點續跑 |
 | `scripts/` | `run_jobs.py`（依時間預算執行）、`download_shel5k.py`、`package_results.py`、`aggregate.py`（結果 → 報告與圖） |
+| `app/app.py`、`ovd/demo_logic.py` | Gradio demo：逐人安全帽判定、任意文字類別偵測 |
 | `notebooks/colab_runner.ipynb` | Colab 免費版 T4 的執行器（由 `scripts/make_colab_notebook.py` 產生） |
 | `tests/` | pytest，CI 不需要 GPU、torch 或資料集 |
 | `legacy/` | Phase 1 與 Round 1 的凍結程式碼，說明見 [legacy/README.md](legacy/README.md) |
@@ -104,6 +105,20 @@ pip install -r requirements.txt   # 另外安裝適合你環境的 torch
 python -c "import sys; sys.path.insert(0, 'tests'); from synthetic import make_dataset; make_dataset('/tmp/syn')"
 OVD_SMOKE=1 python scripts/run_jobs.py --root /tmp/syn_out --data /tmp/syn --work /tmp/syn_work --group A
 ```
+
+## Demo（Gradio）
+
+```bash
+pip install -r requirements.txt   # 另外安裝適合你環境的 torch（CPU 版即可）
+python app/app.py                 # http://127.0.0.1:7860
+OVD_FT_WEIGHTS=/path/to/last.pt python app/app.py   # 另外提供微調模型（權重不在 repo）
+```
+
+- **安全帽合規**分頁：上傳照片，每個人框成紅（沒戴）、綠（有戴）或黃（沒偵測到頭部，無法判定）。沒偵測到頭部不算合規，避免把偵測器的漏抓顯示成通過。人與頭的對應規則和合規指標相同：頭框中心落在哪個人框內。
+- **開放詞彙**分頁：輸入任意以逗號分隔的英文類別，YOLO-World 直接偵測，不需要訓練。
+- 零樣本模式可在 CPU 跑。VLM 兩階段模式需要 GPU，在 CPU 上只會顯示提示訊息。
+- 告警門檻預設 0.25 只是示範用，不是調校結果；在 val 上選出的門檻見 Phase 2 報告。
+- demo 不代表評估結果：任何準確度數字只看 Phase 2 的報告。在 Ultralytics 附帶的 `zidane.jpg` 上，零樣本模式找到兩個人，但沒有偵測到任何頭部，所以兩人都顯示為「無法判定」。
 
 ## 資料與授權
 
