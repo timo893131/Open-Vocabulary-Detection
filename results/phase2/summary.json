@@ -1,0 +1,14 @@
+{
+  "best_zero_shot": [
+    "two_stage_vlm",
+    0.4601353268727953
+  ],
+  "crossing_n": {
+    "world": 10,
+    "closed": 10
+  },
+  "figures": [
+    "phase2_data_efficiency.png",
+    "phase2_threshold.png"
+  ]
+}

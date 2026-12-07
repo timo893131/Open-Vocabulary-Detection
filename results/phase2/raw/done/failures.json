@@ -1,0 +1,1 @@
+{"minutes": 1.9119985143343607, "summary": {"closed_yolo11_nall_s0": {"missed": 130, "false_alarm": 3790}, "ft_world_nall_s0": {"missed": 128, "false_alarm": 2799}, "two_stage_vlm": {"missed": 982, "false_alarm": 2578}, "zs_elaborated": {"missed": 1111, "false_alarm": 2620}, "zs_plain": {"missed": 1227, "false_alarm": 328}}}
