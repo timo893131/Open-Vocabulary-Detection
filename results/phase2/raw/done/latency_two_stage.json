@@ -1,0 +1,1 @@
+{"minutes": 1.2078522523244222, "summary": {"two_stage_end_to_end": {"median_ms": 154.79870149999897, "p90_ms": 188.12338700001874, "n": 200}, "two_stage_breakdown": {"detector_sec_per_image": 0.013892072734999488, "vlm_sec_per_image": 0.13117083851000075, "heads_per_image": 2.97}}}

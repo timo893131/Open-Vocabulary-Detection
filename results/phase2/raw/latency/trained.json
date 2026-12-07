@@ -1,0 +1,1 @@
+{"device": "Tesla T4", "batch": 1, "imgsz": 640, "images": 200, "ft_world_nall_s0": {"median_ms": 19.224294499963435, "p90_ms": 20.433722999996462, "n": 200}, "closed_yolo11_nall_s0": {"median_ms": 17.66757799998686, "p90_ms": 18.445012000029237, "n": 200}}
