@@ -5,7 +5,7 @@
 import json
 from pathlib import Path
 
-BRANCH = "claude/phase2-s2-experiments"
+BRANCH = "main"
 
 INTRO = f"""# Phase 2 實驗執行器（Google Colab，免費版 T4）
 
@@ -40,7 +40,7 @@ CELLS = [
     ("md", INTRO),
     ("md", "## 1. 設定"),
     ("code", f"""# 這兩個值通常不用改
-BRANCH = "{BRANCH}"   # PR 合併後改成 "main"
+BRANCH = "{BRANCH}"
 DRIVE_ROOT = "/content/drive/MyDrive/ovd_phase2"   # 所有結果與 checkpoint 存這裡"""),
     ("code", """from google.colab import drive
 drive.mount("/content/drive")
