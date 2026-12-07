@@ -1,0 +1,8 @@
+# Installed on top of Colab's own torch / numpy / pillow / matplotlib, to avoid a
+# runtime restart. Same pins as requirements.txt for the packages that matter.
+ultralytics==8.4.226
+clip @ git+https://github.com/ultralytics/CLIP.git
+ftfy==6.3.1
+regex==2026.12.2
+transformers==5.26.0
+accelerate==1.16.0
