@@ -104,6 +104,23 @@ flowchart LR
     H -.-> C
 ```
 
+## 專案結構
+
+| 路徑 | 內容 |
+|---|---|
+| `ovd/data/` | SHEL5K VOC 解析（保留逐人的戴／未戴標註）、決定性切分、YOLO 格式匯出 |
+| `ovd/eval/` | 對齊 pycocotools 的偵測評估、逐人合規指標、bootstrap、錯誤分析屬性；`legacy_pooled.py` 是舊評估器，只用來量化偏差 |
+| `ovd/models/` | YOLO-World / YOLO11 統一介面、Qwen2-VL 頭部裁切分類、兩階段流程 |
+| `ovd/config.py`、`ovd/jobs.py`、`ovd/pipeline.py` | 所有實驗設定、41 個 job 的執行計畫（A–D）與實作，可斷點續跑 |
+| `scripts/` | `kaggle_push.py`（送 Kaggle）、`run_jobs.py`、`download_shel5k.py`、`aggregate.py`、`error_analysis.py`、`package_results.py` |
+| `kaggle/`、`notebooks/` | Kaggle notebook 範本；Colab 執行器（替代方案） |
+| `app/` | Gradio demo |
+| `results/phase2/` | 報告、錯誤分析與原始結果檔，說明見 [results/phase2/README.md](results/phase2/README.md) |
+| `results/phase1/` | Phase 1 歸檔結果（舊評估器） |
+| `docs/` | 圖、[面試筆記](docs/interview-notes.md)、每輪的設計文件（`superpowers/`） |
+| `legacy/` | Phase 1 與 Round 1 的凍結程式，說明見 [legacy/README.md](legacy/README.md) |
+| `tests/` | pytest；CI 不需要 GPU、torch 或資料集 |
+
 ## Quick start
 
 ```bash
