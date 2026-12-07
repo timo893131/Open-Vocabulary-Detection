@@ -11,6 +11,8 @@
 
 兩個資料夾裡的 `evaluate.py` 會把同一類別在**所有圖片**的預測框與標註框彙總成一個清單再比對，沒有圖片 ID。因此 A 圖的預測框可以配到 B 圖座標相近的標註框而被算成真陽性。修正後的評估器在 `ovd/eval/detection.py`（逐圖比對，和 pycocotools 對齊測試），舊演算法原樣保留在 `ovd/eval/legacy_pooled.py`，用來量化偏差。
 
+**實測偏差**（Round 1 的同一批 300 張 SHEL5K 影像、同一組預測，只換評估器）：舊評估器重現原報告的 plain 0.495 / elaborated 0.535（+0.040）；正確的逐圖評估為 0.475 / 0.476（+0.001），見 [results/phase2/report.md〈舊評估器偏差〉](../results/phase2/report.md)。Phase 1 的數字沒有重算。
+
 ## 如何重現
 
 ```bash
