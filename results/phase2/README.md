@@ -20,5 +20,6 @@
   - `vlm_smoke.json`：VLM 在 16 個真實頭部上的快速檢查。
 - `runs/<run>/`：Ultralytics 的 `results.csv`（訓練曲線）與 `args.yaml`（訓練設定）。
 - `done/<job>.json`：每個 job 的執行時間與摘要。
+- `failures/ft_world_nall_s0/cases.json.gz`：微調 YOLO-World（seed 0）的失敗案例清單（影像檔名、框、分數、頭部大小、亮度、告警下的安全帽主色；不含影像），`error_analysis.py` 的帽色統計讀這個檔。
 
-不包含：資料集影像、標註轉檔（`gt_*.json`）、逐框預測、失敗案例裁切圖、模型權重。重現時需要自行下載 SHEL5K，見主 README〈資料與授權〉。
+不包含：資料集影像、標註轉檔（`gt_*.json`）、其他方法的逐框預測、失敗案例裁切圖、模型權重。重現時需要自行下載 SHEL5K，見主 README〈資料與授權〉。
