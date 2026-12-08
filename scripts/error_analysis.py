@@ -14,6 +14,10 @@ by what lies under the alert's centre, checked in this order:
   - inside a violating person that another alert already caught: a duplicate;
   - inside a compliant person: somewhere on a person wearing a helmet;
   - anything else: background or an unlabelled person.
+
+For the "helmet head" false alarms of the fine-tuned YOLO-World run, the dominant colour of
+the helmet under the alert is counted from the pipeline's failure-case file
+(failures/<run>/cases.json[.gz], colour from ovd.eval.errors.dominant_colour on the crop).
 """
 import argparse
 import gzip
@@ -126,6 +130,26 @@ def two_stage_diagnosis(gts, preds, iou_thr=0.5):
                                                  "hardhat": float(neg.mean()) if len(neg) else None}}
 
 
+def hat_colour_section(root, rid, label):
+    """Helmet colour under the 'helmet head' false alarms, at the best-F1 threshold."""
+    m = load(root / "metrics" / f"{rid}.json")
+    cases = load(root / "failures" / rid / "cases.json.gz") or load(root / "failures" / rid / "cases.json")
+    head = ["## 被判成沒戴的安全帽是什麼顏色", ""]
+    if m is None or cases is None:
+        return head + [f"{label}：未測（缺少 failures/{rid}/cases.json）。", ""]
+    thr = m["thresholds"]["best_f1"]
+    colours = {}
+    for r in cases["rows"]:
+        if r["kind"] == "false_alarm" and r["score"] >= thr and r.get("hat_colour_under_alert"):
+            colours[r["hat_colour_under_alert"]] = colours.get(r["hat_colour_under_alert"], 0) + 1
+    n = sum(colours.values())
+    rows = ["| 帽子主色 | 告警數 |", "|---|---|"] + [f"| {k} | {v} |" for k, v in
+                                                  sorted(colours.items(), key=lambda kv: (-kv[1], kv[0]))]
+    return head + [f"{label}，門檻 {thr:.3f}：落在戴安全帽頭部上的 {n} 個誤報，依裁切圖主色自動分類"
+                   "（`ovd.eval.errors.dominant_colour`；grey 可能包含白色或銀色帽）。"
+                   "沒有全部安全帽的顏色分布可比，只作參考。", "", *rows, ""]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True)
@@ -159,6 +183,7 @@ def main():
            "## 誤報：告警落在什麼上面", "",
            "「重複告警」是同一個已被抓到的違規者身上的第二個以上告警；合規指標把它算成誤報。"
            "最後一欄改用「同一人只算一次告警」重算 precision，只是另一種計法，主表的數字不變。", "", *fa_rows, ""]
+    md += hat_colour_section(root, "ft_world_nall_s0", "d. YOLO-World fine-tuning（seed 0）")
     ts = load(root / "preds" / "two_stage_vlm__test.json.gz")
     if ts is not None:
         d = two_stage_diagnosis(gts, ts)
